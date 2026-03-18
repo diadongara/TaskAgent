@@ -1,0 +1,426 @@
+<!DOCTYPE html>
+<html lang="en">
+<head>
+<meta charset="UTF-8">
+<meta name="viewport" content="width=device-width, initial-scale=1.0">
+<meta name="theme-color" content="#0f0f0f">
+<meta name="apple-mobile-web-app-capable" content="yes">
+<meta name="mobile-web-app-capable" content="yes">
+<title>Task Agent</title>
+<link href="https://fonts.googleapis.com/css2?family=DM+Sans:wght@300;400;500&family=DM+Mono:wght@400;500&display=swap" rel="stylesheet">
+<style>
+  :root {
+    --bg: #0f0f0f;
+    --surface: #1a1a1a;
+    --surface2: #222222;
+    --border: #2a2a2a;
+    --border2: #333333;
+    --text: #f0ede8;
+    --muted: #888880;
+    --hint: #555550;
+    --accent: #c8f060;
+    --accent-dim: #8fb030;
+    --study: #7c6af0;
+    --write: #30c08a;
+    --research: #f0a030;
+    --homework: #f06060;
+  }
+
+  * { box-sizing: border-box; margin: 0; padding: 0; }
+
+  body {
+    font-family: 'DM Sans', sans-serif;
+    background: var(--bg);
+    color: var(--text);
+    height: 100dvh;
+    display: flex;
+    flex-direction: column;
+    overflow: hidden;
+  }
+
+  /* Header */
+  #header {
+    padding: 16px 18px 12px;
+    border-bottom: 1px solid var(--border);
+    display: flex;
+    align-items: center;
+    justify-content: space-between;
+    flex-shrink: 0;
+  }
+  #header .logo {
+    display: flex; align-items: center; gap: 10px;
+  }
+  #header .dot {
+    width: 8px; height: 8px; border-radius: 50%;
+    background: var(--accent);
+    box-shadow: 0 0 8px var(--accent);
+    animation: pulse 2s ease-in-out infinite;
+  }
+  @keyframes pulse { 0%,100%{opacity:1} 50%{opacity:0.4} }
+  #header h1 { font-size: 14px; font-weight: 500; letter-spacing: 0.03em; color: var(--text); }
+  #header .sub { font-size: 11px; color: var(--muted); font-family: 'DM Mono', monospace; }
+  #clear-btn {
+    font-size: 11px; color: var(--hint); background: none; border: none;
+    cursor: pointer; font-family: 'DM Sans', sans-serif; padding: 4px 8px;
+    border-radius: 6px; transition: color 0.15s, background 0.15s;
+  }
+  #clear-btn:hover { color: var(--muted); background: var(--surface); }
+
+  /* Input */
+  #input-area {
+    padding: 14px 18px;
+    border-bottom: 1px solid var(--border);
+    flex-shrink: 0;
+  }
+  #input-wrap {
+    position: relative;
+    background: var(--surface);
+    border: 1px solid var(--border2);
+    border-radius: 12px;
+    transition: border-color 0.2s;
+  }
+  #input-wrap:focus-within { border-color: var(--accent-dim); }
+  textarea {
+    width: 100%; min-height: 88px; max-height: 160px;
+    resize: none; background: none; border: none; outline: none;
+    font-family: 'DM Sans', sans-serif; font-size: 13px;
+    color: var(--text); line-height: 1.65;
+    padding: 12px 14px 36px;
+  }
+  textarea::placeholder { color: var(--hint); }
+  #run-btn {
+    position: absolute; bottom: 10px; right: 10px;
+    background: var(--accent); color: #0f0f0f;
+    border: none; border-radius: 8px;
+    font-family: 'DM Sans', sans-serif; font-size: 12px; font-weight: 500;
+    padding: 6px 14px; cursor: pointer;
+    transition: opacity 0.15s, transform 0.1s;
+  }
+  #run-btn:hover { opacity: 0.88; }
+  #run-btn:active { transform: scale(0.97); }
+  #run-btn:disabled { opacity: 0.3; cursor: not-allowed; }
+  #char-hint {
+    font-size: 11px; color: var(--hint); margin-top: 7px;
+    font-family: 'DM Mono', monospace;
+  }
+
+  /* Tasks */
+  #tasks-area {
+    flex: 1; overflow-y: auto; padding: 14px 18px;
+    display: flex; flex-direction: column; gap: 8px;
+  }
+  #tasks-area::-webkit-scrollbar { width: 4px; }
+  #tasks-area::-webkit-scrollbar-track { background: transparent; }
+  #tasks-area::-webkit-scrollbar-thumb { background: var(--border2); border-radius: 2px; }
+
+  #empty {
+    flex: 1; display: flex; flex-direction: column;
+    align-items: center; justify-content: center;
+    gap: 8px; padding: 40px;
+    color: var(--hint); font-size: 13px; text-align: center;
+  }
+  #empty .big { font-size: 28px; opacity: 0.3; }
+
+  .task-card {
+    background: var(--surface);
+    border: 1px solid var(--border);
+    border-radius: 12px;
+    overflow: hidden;
+    animation: slideIn 0.25s ease;
+  }
+  @keyframes slideIn { from { opacity:0; transform: translateY(6px); } to { opacity:1; transform: translateY(0); } }
+
+  .task-card.active { border-color: var(--border2); }
+  .task-card.done { border-color: var(--border); }
+
+  .task-header {
+    display: flex; align-items: flex-start; gap: 10px;
+    padding: 12px 14px; cursor: pointer; user-select: none;
+    transition: background 0.15s;
+  }
+  .task-header:hover { background: var(--surface2); }
+
+  .task-num {
+    width: 20px; height: 20px; border-radius: 50%;
+    display: flex; align-items: center; justify-content: center;
+    font-size: 10px; font-weight: 500; flex-shrink: 0;
+    margin-top: 1px;
+    border: 1px solid var(--border2); color: var(--hint);
+    font-family: 'DM Mono', monospace;
+    transition: all 0.2s;
+  }
+  .task-num.active { border-color: var(--accent-dim); color: var(--accent); }
+  .task-num.done { background: var(--accent); border-color: var(--accent); color: #0f0f0f; font-size: 9px; }
+
+  .task-info { flex: 1; min-width: 0; }
+  .task-label {
+    font-size: 13px; color: var(--text); line-height: 1.45;
+    white-space: nowrap; overflow: hidden; text-overflow: ellipsis;
+  }
+  .task-label.done { color: var(--hint); text-decoration: line-through; }
+  .task-meta { display: flex; align-items: center; gap: 6px; margin-top: 4px; }
+
+  .badge {
+    font-size: 10px; padding: 2px 7px; border-radius: 20px;
+    font-family: 'DM Mono', monospace; letter-spacing: 0.02em;
+    border: 1px solid;
+  }
+  .badge-study { color: var(--study); border-color: var(--study); background: rgba(124,106,240,0.08); }
+  .badge-write { color: var(--write); border-color: var(--write); background: rgba(48,192,138,0.08); }
+  .badge-research { color: var(--research); border-color: var(--research); background: rgba(240,160,48,0.08); }
+  .badge-homework { color: var(--homework); border-color: var(--homework); background: rgba(240,96,96,0.08); }
+  .badge-status {
+    font-size: 10px; color: var(--muted); font-family: 'DM Mono', monospace;
+  }
+
+  .chevron {
+    width: 16px; height: 16px; flex-shrink: 0; margin-top: 2px;
+    color: var(--hint); transition: transform 0.2s;
+  }
+  .chevron.open { transform: rotate(180deg); }
+
+  .task-body {
+    display: none; border-top: 1px solid var(--border);
+    padding: 14px;
+  }
+  .task-body.open { display: block; }
+
+  .loading-row {
+    display: flex; align-items: center; gap: 10px;
+    color: var(--muted); font-size: 12px;
+  }
+  .spinner {
+    width: 14px; height: 14px; border-radius: 50%;
+    border: 1.5px solid var(--border2);
+    border-top-color: var(--accent);
+    animation: spin 0.7s linear infinite;
+  }
+  @keyframes spin { to { transform: rotate(360deg); } }
+
+  .result-text {
+    font-size: 13px; color: var(--text); line-height: 1.75;
+    white-space: pre-wrap; word-break: break-word;
+  }
+
+  .action-row { display: flex; gap: 8px; margin-top: 12px; flex-wrap: wrap; }
+  .action-btn {
+    font-size: 11px; font-family: 'DM Sans', sans-serif;
+    background: var(--surface2); color: var(--muted);
+    border: 1px solid var(--border2); border-radius: 7px;
+    padding: 5px 12px; cursor: pointer; transition: all 0.15s;
+  }
+  .action-btn:hover { color: var(--text); border-color: var(--border2); background: #2a2a2a; }
+  .action-btn.copied { color: var(--accent); border-color: var(--accent-dim); }
+
+  /* Progress bar */
+  #progress-bar {
+    height: 2px; background: var(--border);
+    flex-shrink: 0; display: none;
+  }
+  #progress-fill {
+    height: 100%; background: var(--accent);
+    width: 0%; transition: width 0.4s ease;
+  }
+</style>
+</head>
+<body>
+
+<div id="header">
+  <div class="logo">
+    <div class="dot"></div>
+    <div>
+      <h1>Task Agent</h1>
+      <div class="sub">powered by Gemini</div>
+    </div>
+  </div>
+  <button id="clear-btn" onclick="clearAll()">clear</button>
+</div>
+
+<div id="progress-bar"><div id="progress-fill"></div></div>
+
+<div id="input-area">
+  <div id="input-wrap">
+    <textarea id="todo-input" placeholder="Add your tasks, one per line:
+- Study photosynthesis for bio
+- Write notes on chapter 4
+- Research the French Revolution
+- Help with my math homework"></textarea>
+    <button id="run-btn" onclick="parseTasks()">Run →</button>
+  </div>
+  <div id="char-hint">one task per line — press Run to start</div>
+</div>
+
+<div id="tasks-area">
+  <div id="empty">
+    <div class="big">✦</div>
+    <div>Type your tasks above and hit Run</div>
+    <div style="font-size:11px;color:var(--hint);margin-top:4px">I'll study, write, research, and help with homework</div>
+  </div>
+</div>
+
+<script>
+const API_KEY = 'AIzaSyDCnKxTrM3lniSqrx1B2JE82fDKQtodHeg';
+const API_URL = `https://generativelanguage.googleapis.com/v1beta/models/gemini-pro:generateContent?key=${API_KEY}`;
+
+let tasks = [];
+
+function classify(text) {
+  const t = text.toLowerCase();
+  if (t.match(/study|learn|understand|memorize|review|revise|flashcard/)) return 'study';
+  if (t.match(/write|draft|note|summary|essay|paragraph|doc|outline/)) return 'write';
+  if (t.match(/research|find out|look up|investigate|explore|about/)) return 'research';
+  if (t.match(/homework|assignment|problem|exercise|solve|math|equation|calculate/)) return 'homework';
+  return 'research';
+}
+
+function badgeLabel(type) {
+  return { study: 'study', write: 'writing', research: 'research', homework: 'homework' }[type];
+}
+
+function parseTasks() {
+  const raw = document.getElementById('todo-input').value.trim();
+  if (!raw) return;
+  const lines = raw.split('\n').map(l => l.replace(/^[-*•\d.)\s]+/, '').trim()).filter(Boolean);
+  if (!lines.length) return;
+  tasks = lines.map((text, i) => ({ id: i, text, type: classify(text), status: 'pending', result: null, open: false }));
+  document.getElementById('run-btn').disabled = true;
+  document.getElementById('progress-bar').style.display = 'block';
+  updateProgress();
+  renderTasks();
+  runAll();
+}
+
+function updateProgress() {
+  const done = tasks.filter(t => t.status === 'done').length;
+  const pct = tasks.length ? (done / tasks.length) * 100 : 0;
+  document.getElementById('progress-fill').style.width = pct + '%';
+}
+
+function renderTasks() {
+  const area = document.getElementById('tasks-area');
+  if (!tasks.length) {
+    area.innerHTML = `<div id="empty"><div class="big">✦</div><div>Type your tasks above and hit Run</div><div style="font-size:11px;color:var(--hint);margin-top:4px">I'll study, write, research, and help with homework</div></div>`;
+    return;
+  }
+  area.innerHTML = tasks.map(t => `
+    <div class="task-card ${t.status}" id="card-${t.id}">
+      <div class="task-header" onclick="toggle(${t.id})">
+        <div class="task-num ${t.status}">${t.status === 'done' ? '✓' : t.id + 1}</div>
+        <div class="task-info">
+          <div class="task-label ${t.status === 'done' ? 'done' : ''}">${esc(t.text)}</div>
+          <div class="task-meta">
+            <span class="badge badge-${t.type}">${badgeLabel(t.type)}</span>
+            ${t.status === 'active' ? '<span class="badge-status">working...</span>' : ''}
+            ${t.status === 'done' ? '<span class="badge-status" style="color:var(--accent-dim)">done</span>' : ''}
+          </div>
+        </div>
+        <svg class="chevron ${t.open ? 'open' : ''}" viewBox="0 0 16 16" fill="none" stroke="currentColor" stroke-width="1.5"><path d="M4 6l4 4 4-4"/></svg>
+      </div>
+      <div class="task-body ${t.open ? 'open' : ''}" id="body-${t.id}">
+        ${t.status === 'active' ? `<div class="loading-row"><div class="spinner"></div><span>Working on this...</span></div>` : ''}
+        ${t.status === 'pending' ? `<div style="font-size:12px;color:var(--hint)">Waiting to start...</div>` : ''}
+        ${t.status === 'done' && t.result ? `
+          <div class="result-text">${esc(t.result)}</div>
+          <div class="action-row">
+            <button class="action-btn" id="copy-${t.id}" onclick="copyResult(${t.id})">copy result</button>
+            <button class="action-btn" onclick="askMore(${t.id})">ask more</button>
+          </div>` : ''}
+      </div>
+    </div>
+  `).join('');
+}
+
+function toggle(id) {
+  tasks[id].open = !tasks[id].open;
+  const body = document.getElementById('body-' + id);
+  const chev = document.querySelector(`#card-${id} .chevron`);
+  if (body) body.classList.toggle('open', tasks[id].open);
+  if (chev) chev.classList.toggle('open', tasks[id].open);
+}
+
+async function runAll() {
+  for (let i = 0; i < tasks.length; i++) {
+    tasks[i].status = 'active';
+    tasks[i].open = true;
+    renderTasks();
+    try {
+      tasks[i].result = await callGemini(tasks[i]);
+      tasks[i].status = 'done';
+    } catch(e) {
+      tasks[i].result = 'Something went wrong. Try again later.';
+      tasks[i].status = 'done';
+    }
+    updateProgress();
+    renderTasks();
+  }
+  document.getElementById('run-btn').disabled = false;
+}
+
+async function callGemini(task) {
+  const prompts = {
+    study: `You are a helpful study tutor. The student wants to study: "${task.text}"\n\nExplain the topic clearly with:\n- Key concepts (3-5 bullet points)\n- A simple real-world example\n- One quick quiz question at the end to test understanding\n\nKeep it focused and easy to understand.`,
+    write: `You are a writing assistant. The task is: "${task.text}"\n\nProduce the actual written content — notes, summary, outline, or draft as appropriate. Make it well-structured and ready to use.`,
+    research: `You are a research assistant. The task is: "${task.text}"\n\nGive a structured overview with:\n- Key facts and main points\n- Important dates, people, or events if relevant\n- 2-3 things worth exploring further\n\nKeep it concise and informative.`,
+    homework: `You are a homework tutor. The task is: "${task.text}"\n\nDon't just give the answer — guide the student step by step so they actually learn:\n- Explain what concept this involves\n- Walk through the approach step by step\n- Give an example if helpful\n- End with a tip to remember\n\nBe encouraging and clear.`
+  };
+
+  const res = await fetch(API_URL, {
+    method: 'POST',
+    headers: { 'Content-Type': 'application/json' },
+    body: JSON.stringify({
+      contents: [{ parts: [{ text: prompts[task.type] || prompts.research }] }],
+      generationConfig: { maxOutputTokens: 800, temperature: 0.7 }
+    })
+  });
+
+  const data = await res.json();
+  if (data.error) throw new Error(data.error.message);
+  return data.candidates?.[0]?.content?.parts?.[0]?.text || 'No response received.';
+}
+
+async function copyResult(id) {
+  const btn = document.getElementById('copy-' + id);
+  await navigator.clipboard.writeText(tasks[id].result).catch(() => {});
+  if (btn) { btn.textContent = 'copied!'; btn.classList.add('copied'); setTimeout(() => { btn.textContent = 'copy result'; btn.classList.remove('copied'); }, 2000); }
+}
+
+function askMore(id) {
+  const task = tasks[id];
+  const q = prompt(`Ask a follow-up about "${task.text}":`);
+  if (!q) return;
+  const newTask = { id: tasks.length, text: q, type: task.type, status: 'pending', result: null, open: false };
+  tasks.push(newTask);
+  renderTasks();
+  runSingle(newTask);
+}
+
+async function runSingle(task) {
+  task.status = 'active';
+  task.open = true;
+  renderTasks();
+  try {
+    task.result = await callGemini(task);
+    task.status = 'done';
+  } catch(e) {
+    task.result = 'Something went wrong.';
+    task.status = 'done';
+  }
+  updateProgress();
+  renderTasks();
+}
+
+function clearAll() {
+  tasks = [];
+  document.getElementById('todo-input').value = '';
+  document.getElementById('run-btn').disabled = false;
+  document.getElementById('progress-bar').style.display = 'none';
+  document.getElementById('progress-fill').style.width = '0%';
+  renderTasks();
+}
+
+function esc(s) {
+  return String(s).replace(/&/g,'&amp;').replace(/</g,'&lt;').replace(/>/g,'&gt;').replace(/"/g,'&quot;');
+}
+</script>
+</body>
+</html>
